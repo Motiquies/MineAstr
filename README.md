@@ -1,3 +1,6 @@
+> **独立维护 / Independently maintained:** 本仓库继续作为独立项目维护，不属于 [Motiquies-OpenSource](https://github.com/Motiquies/Motiquies-OpenSource) 单仓。3.4.1 使用 minecraft-neoforge-1.21.1 分支。 相关入口与仓库总览见[仓库总览与归档说明](https://github.com/Motiquies/Motiquies-OpenSource/blob/main/docs/LEGACY-REPOSITORIES.md)。  
+> This repository continues to be maintained independently from the Motiquies-OpenSource monorepo. See the [repository overview](https://github.com/Motiquies/Motiquies-OpenSource/blob/main/docs/LEGACY-REPOSITORIES.md) for related repositories and public entry points.
+
 # MineAstr
 
 MineAstr connects Minecraft NeoForge 1.21.1 to AstrBot for cross-platform chat, verified account bindings, notifications, controlled commands and optional text/image translation.
