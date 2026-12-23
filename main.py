@@ -273,12 +273,33 @@ class MineAstrPlugin(Star):
         self._attach_qq_listeners()
         self._schedule_discord_listener_attach()
         await self._run_cache_cleanup()
+        import os
+        self._map_access = None
+        root = os.getenv("MINEASTR_PRIVATE_MAP_DIR")
+        if root:
+            from .map_access import MapAccess
+            service = None
+            try:
+                platforms = {p.strip() for p in os.environ["MINEASTR_MAP_PLATFORM_IDS"].split(",") if p.strip()}
+                if not platforms:
+                    raise ValueError("Missing map platforms")
+                service = MapAccess(root, int(os.environ["MINEASTR_MAP_WORLD"]), platforms, self._binding_store)
+                await service.start(int(os.environ["MINEASTR_MAP_PORT"]))
+                self._map_access = service
+            except (KeyError, RuntimeError, ValueError, OSError):
+                if service is not None:
+                    await service.close()
+                logger.warning("Private map download disabled. Check the snapshot and local listener.")
         self._start_cache_cleanup_task()
         logger.info(
             "MineAstr 插件已初始化：AQQBot 兼容功能与 AstrBot QQ/Discord 桥接已加载。"
         )
 
     async def terminate(self):
+        service = getattr(self, "_map_access", None)
+        if service is not None:
+            self._map_access = None
+            await service.close()
         optimizer = getattr(self, "_image_optimizer", None)
         if optimizer is not None:
             await optimizer.close()
@@ -1301,6 +1322,16 @@ class MineAstrPlugin(Star):
             event, player_name
         ):
             yield result
+
+    @mc.command("map")
+    async def mineastr_map_command(self, event: AstrMessageEvent, code: str = ""):
+        """Confirm the one-time request shown in the client using an existing binding."""
+        event.stop_event()
+        service = getattr(self, "_map_access", None)
+        if service is None:
+            yield event.plain_result("地图预载服务尚未启用。")
+            return
+        yield event.plain_result(await service.authorize(event, code.strip()))
 
     @mc.command("bindings", alias={"我的绑定", "绑定信息"})
     async def mineastr_bindings_command(self, event: AstrMessageEvent):

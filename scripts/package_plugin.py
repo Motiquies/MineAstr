@@ -23,6 +23,7 @@ PACKAGE_FILES = (
     "_conf_schema.json",
     "aqqbot_compat.py",
     "main.py",
+    "map_access.py",
     "mineastr_glossary.py",
     "mineastr_bindings.py",
     "mineastr_cache.py",
