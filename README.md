@@ -3,14 +3,14 @@
 0.8.3 支持 AstrBot QQ 官方 Bot 适配器的会话、OpenID 与图片附件处理。图片翻译在已有完整等义双语并覆盖请求语言时跳过，需要 MC 模组 0.8.2 或更新版本；详见 [图片接口](IMAGE_TRANSLATION_API.md)。
 
 [![AI Assisted](https://img.shields.io/badge/AI-OpenAI%20Codex%20Assisted-10A37F?style=for-the-badge&logo=openai&logoColor=white)](#ai-制作声明)
-[![Plugin tests](https://github.com/YU322142/MineAstr/actions/workflows/test.yml/badge.svg?branch=astrbot-plugin)](https://github.com/YU322142/MineAstr/actions/workflows/test.yml)
+[![Plugin tests](https://github.com/Motiquies/MineAstr/actions/workflows/test.yml/badge.svg?branch=astrbot-plugin)](https://github.com/Motiquies/MineAstr/actions/workflows/test.yml)
 
 > [!IMPORTANT]
 > **AI 制作声明：本插件采用生成式 AI 参与协议设计、编码、文档编写与测试。** AI 生成或修改的内容由项目维护者审阅、验证并承担最终维护责任。
 
 MineAstr 插件 0.8.3 为 AstrBot 提供一个 `minecraft` 平台适配器，当前支持 NeoForge 1.21.1 模组的主动 WebSocket 连接。配套模组版本为 0.8.2 或更新版本，协议号仍为 1。旧 Fabric 分支已停止支持，仅保留 0.6.28 历史源码，不再提供更新、修复或兼容性保证。
 
-[上一正式版 0.7.39 插件](https://github.com/YU322142/MineAstr/releases/tag/v0.7.39) · [本次修复说明](RELEASE_NOTES.md)
+[公开发行包](https://github.com/Motiquies/MineAstr/releases) · [版本兼容说明](RELEASE_NOTES.md) · [配套模组](https://github.com/Motiquies/MineAstr/tree/minecraft-neoforge-1.21.1)
 
 Minecraft 玩家聊天会被转换为 AstrBot 中的同一个群聊会话：
 
@@ -45,9 +45,9 @@ AstrBot 对该会话的文本回复会回传给所有已连接的 Minecraft 服�
 
 ## 安装包兼容性
 
-在 AstrBot WebUI 上传发布页提供的 `astrbot_plugin_mineastr-v0.7.27.zip` 即可安装。ZIP 的首条必须是顶层目录 `astrbot_plugin_mineastr/`；AstrBot 4.23.6 的旧版上传解压器依赖这个顺序。v0.6.8 起已修复旧版 AstrBot 无法解析隐藏 `dict` 配置类型而导致重载失败的问题。
+安装时以同一条 [Release](https://github.com/Motiquies/MineAstr/releases) 实际列出的插件 ZIP、NeoForge JAR 和校验清单为准。例如 0.8.1 发布版提供 `astrbot_plugin_mineastr-v0.8.1.zip`。当前分支的版本见 [metadata.yaml](metadata.yaml)，从本分支构建时脚本默认产生 `astrbot_plugin_mineastr-v0.8.3.zip`。
 
-插件元数据中的安装/更新源固定为 Fork 分支 `https://github.com/YU322142/MineAstr/tree/astrbot-plugin`，不会再让 AstrBot 回到原项目或下载仅用于项目导航的 `main` 分支。
+在 AstrBot WebUI 导入插件 ZIP。手动构建时，确认 ZIP 首条是顶层目录 `astrbot_plugin_mineastr/`，避免路径层级错误。配套源码见 [插件分支](https://github.com/Motiquies/MineAstr/tree/astrbot-plugin)。
 
 从源码自行打包时请使用 `python scripts/package_plugin.py`。该脚本会先写目录条目，并统一使用 `/` 路径分隔符；不要直接使用会省略目录条目的 Windows 压缩工具。
 
@@ -114,6 +114,18 @@ Discord 编辑消息会由 AstrBot 的 Pycord 客户端直接监听。编辑后�
 | `/mc bridge_list` | 查看桥接会话 | MineAstr 管理员 |
 | `/mc admin_bind <用户> <玩家>` | 为他人绑定；Discord 可直接使用用户 mention | MineAstr 管理员 |
 | `/mc admin_unbind <用户> <玩家>` | 为他人解绑 | MineAstr 管理员 |
+
+## 如何选择翻译模型
+
+本分支的配置以 [配置定义](./_conf_schema.json) 的 `bridge_settings` 为准。首次安装默认关闭游戏翻译。管理员先在 AstrBot 中配置服务，再在插件里填写 Provider ID，模型名和 Provider ID 可能不同。
+
+1. 先确认两端普通聊天互通。启用 `game_translation_enabled` 后，用一句与目标语言不同的测试消息检查译文。
+2. 在线服务需要相应的适配器。若已有 Index-Translate 在线 API 的适配，可将其作为首选服务，把已配置的 Gemma 4 放入备用列表。配置模型名称本身不会创建适配器或提供访问凭据。
+3. 在隔离环境用测试服务模拟首选服务失败，确认备用服务收到请求。检查备用列表与会话默认服务是否符合预期。
+4. 需要上下文时，可把 `translation_context_messages` 设为 15。确认哪些历史消息会发给模型服务，并告知参与者。排障只使用自拟内容。
+5. 图片接收、图像翻译和文字翻译是不同能力。用一张带外语说明的自制图片单测视觉服务，再测已含完整双语的图片。后者在配套版本中可以正常跳过。见[图片翻译接口](IMAGE_TRANSLATION_API.md)。
+
+**Provider selection.** Configure the provider in AstrBot first. Use its ID for the primary translator and list alternate IDs in fallback order. When the primary is blank, the session provider is tried first. The session provider is also the last fallback and duplicate IDs are skipped. An Index-Translate online integration with Gemma 4 as a fallback requires compatible providers. Test text and images separately. Recent context is off by default and can include up to 20 messages.
 
 ## 最简单配置
 
@@ -196,7 +208,9 @@ pip install -r requirements.txt
 | `game_to_chat_template` | `[MC/{server}] {player}: {message}` | Minecraft 到 QQ/Discord 的模板。 |
 | `chat_to_game_filters` / `game_to_chat_filters` | 空 | AQQBot 本地过滤规则，每行一条。 |
 | `game_translation_enabled` | `false` | 使用 AstrBot 文本模型生成游戏内多语言译文；包括 Minecraft 玩家原生聊天按每位接收者 locale 重发。启用后原生聊天会改为未签名消息并绕过部分原版最终广播语义；会增加模型调用、延迟和费用，失败时回退原文。 |
-| `game_translation_provider_id` | 空 | 留空使用当前会话文本模型，也可指定低成本翻译 Provider。 |
+| `game_translation_provider_id` | 空 | 主翻译服务的 AstrBot Provider ID。留空时先使用会话默认服务。 |
+| `game_translation_fallback_provider_ids` | `[]` | 备用 Provider ID 数组，按顺序尝试。会话默认服务补在末尾，重复项只尝试一次。 |
+| `translation_context_messages` | `0` | 最多参考的近期消息数。0 表示不带近期上下文，上限为 20。 |
 | `game_translation_languages` | `zh_cn\nen_us` | 每行一个目标 Minecraft locale，最多 8 种；原生聊天会把在线玩家 locale 与此列表取交集，例如 `ja_jp`。 |
 | `game_translation_show_original` | `true` | 未安装同版客户端 Mod 时，译文下方是否默认附带原文。 |
 | `translation_custom_instructions` | 空 | 统一翻译提示词/术语表，最多 40000 字；游戏内及所有 QQ/Discord 接收会话共同使用，同一条源消息合计只调用一次模型。 |
