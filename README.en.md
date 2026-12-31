@@ -1,4 +1,4 @@
-# MineAstr 0.8
+# MineAstr 0.8.2
 
 [中文](README.md) · [Configuration reference](docs/CONFIGURATION.en.md) · [Changelog](CHANGELOG.md) · [中文更新日志](CHANGELOG.zh-CN.md) · [External translation API](EXTERNAL_TRANSLATION_API.md)
 
@@ -6,15 +6,15 @@ MineAstr is an AstrBot bridge mod for Minecraft 1.21.1 on NeoForge. It forwards 
 
 ## Forks and Project URLs
 
-- Maintained community fork: [YU322142/MineAstr](https://github.com/YU322142/MineAstr), with `minecraft-neoforge-1.21.1` as the NeoForge 1.21.1 development branch.
+- Maintained community fork: [Motiquies/MineAstr](https://github.com/Motiquies/MineAstr), with `minecraft-neoforge-1.21.1` as the NeoForge 1.21.1 development branch.
 - Original upstream: [Hgit-1/MineAstr](https://github.com/Hgit-1/MineAstr).
-- Immersive Paintings integration fork: [YU322142/ImmersivePaintings](https://github.com/YU322142/ImmersivePaintings), on branch `1.21.1-neoforge`.
+- Immersive Paintings integration fork: [Motiquies/ImmersivePaintings](https://github.com/Motiquies/ImmersivePaintings), on branch `1.21.1-neoforge`.
 
-The integration between MineAstr 0.7.27 and Immersive Paintings 0.7.15 is jointly maintained by these two community forks. It is not an official integration supplied by either upstream project. Report related issues to the corresponding fork.
+Painting translation requires compatible community builds of both projects. The painting integration controls its trigger and key binding.
 
 | Component | Requirement |
 | --- | --- |
-| MineAstr | `0.8` |
+| MineAstr | `0.8.2` |
 | Minecraft | `1.21.1` |
 | NeoForge | `21.1.219` or newer |
 | Java | `21` |
@@ -44,13 +44,13 @@ Minecraft server
 AstrBot
 ```
 
-The client is not a hard requirement for ordinary chat bridging. It is required for per-player translated display, crosshair-target HUDs, screenshots, and Immersive Paintings image translation, and must support the relevant MineAstr capabilities. Client 0.7.38 is compatible with server 0.7.31 and AstrBot plugin 0.7.32; protocol remains 1.
+Ordinary chat can be relayed by the server and AstrBot plugin. Per-player translations, crosshair hints, screenshots and painting translations need matching client features.
 
 ## Installation
 
-Existing server 0.7.31 and plugin 0.7.32 installations only require replacing the client JAR and restarting Minecraft. No backend restart is required for this UI update.
+This source branch targets mod version 0.8.2. Check the [AstrBot plugin branch](https://github.com/Motiquies/MineAstr/tree/astrbot-plugin) for compatible source versions. For published binaries, use files and checksums from [one release](https://github.com/Motiquies/MineAstr/releases).
 
-1. Put `mineastr-neoforge-1.21.1-0.7.38.jar` in the server's `mods/` directory.
+1. Install one matching runtime JAR in the server’s `mods/` directory. Keep the sources JAR for development.
 2. Put the same JAR in the `mods/` directory of every client that participates in translation features.
 3. After the first startup, edit the server's `config/mineastr-common.toml`.
 4. Configure the same WebSocket path and token in AstrBot's Minecraft adapter.
@@ -69,7 +69,11 @@ Real endpoints and tokens must remain in the runtime environment and must not be
 
 ## Translation Display Behavior
 
-Version 0.7.27 gives signs, entities, and Immersive Paintings one unified “current crosshair target” lifecycle:
+**The bot selects the translation service.** Players adjust display preferences in the client. An integrated bot can use the Index-Translate online API with Gemma 4 as a fallback. Providers, context and image support depend on server configuration. No provider credentials are needed on the client.
+
+Press the default key `F8` to open MineAstr preferences for translations, images and chat appearance. Check the game controls for custom bindings.
+
+Signs, entities and paintings share the current crosshair target lifecycle.
 
 - A translation is displayed only while its target remains valid.
 - Looking away, opening a screen, hiding the HUD, changing worlds, or invalidating the target clears it immediately.
@@ -80,7 +84,7 @@ The setting that controls whether ordinary chat also displays source text is ind
 
 ## Bot Images and ChatImage Integration
 
-- MineAstr client `0.7.38` is recommended and compatible with server `0.7.31`; inline thumbnails are built in, and ChatImage is optional.
+- Chat thumbnails are built into the client. ChatImage is optional.
 - `bridge_settings.relay_images_to_game` in the AstrBot plugin is the Bot-side master switch.
 - Each client can disable “Receive image messages” under F8. The preference is stored independently of ChatImage; actual delivery requires MineAstr inline-thumbnail or ChatImage capability. Existing `acceptBotImages=false` settings are honoured.
 - Temporary Bot-local images are safely inlined within a configured limit; public HTTP(S) images are fetched by the bounded MineAstr worker. Bot-local paths and image URLs are never printed as ordinary chat text.
@@ -92,8 +96,8 @@ When native chat translation is enabled, MineAstr republishes the translation as
 
 Image translation requires:
 
-- MineAstr client `0.7.38` and compatible server `0.7.31`.
-- Immersive Paintings `0.7.15+1.21.1` on both client and server.
+- Install compatible MineAstr client and server builds with painting translation support.
+- Both ends need an Immersive Paintings build with translation support. For manual triggers, aim at the painting and press its assigned translation key. Builds using `F7` as a toggle allow a second press to hide the result.
 - A connected AstrBot bridge with image-translation support.
 - Game translations and floating translations enabled on the client.
 
@@ -101,7 +105,7 @@ Immersive Paintings obtains the complete image from its own cache, compresses it
 
 ## Common Commands
 
-The 0.7.27 F8 screen supports scrolling, undo, reset, independent image preferences and a shortcut toggle; footer buttons fit smaller windows. UI text and units use translation keys. Add or override `assets/mineastr/lang/<locale>.json` as described in the [configuration reference](docs/CONFIGURATION.en.md). `/mineastr-images on|off` updates the current player's server-side image preference.
+The F8 screen supports scrolling, undo, reset, independent image preferences and a shortcut toggle; footer buttons fit smaller windows. UI text and units use translation keys. Add or override `assets/mineastr/lang/<locale>.json` as described in the [configuration reference](docs/CONFIGURATION.en.md). `/mineastr-images on|off` updates the current player's server-side image preference.
 
 | Command | Purpose |
 | --- | --- |
@@ -126,7 +130,7 @@ The 0.7.27 F8 screen supports scrolling, undo, reset, independent image preferen
 | --- | --- |
 | The log says MineAstr is disabled by configuration | `enabled` in the active `mineastr-common.toml` |
 | It never connects | `websocketUrl`, the AstrBot listener address, firewall, and token |
-| Signs work but paintings do not translate | Immersive Paintings 0.7.15 and whether MineAstr 0.7.27 is also installed on the client |
+| Signs work but paintings do not | Check the painting integration on both ends, its key binding, the display preferences and the bot’s image support. |
 | Bot images only appear as `[图片]` | Whether ChatImage is installed, F8 image receiving is enabled, and Bot-side image relay is enabled |
 | The overlay remains after looking away | Whether the client contains an old MineAstr or old painting JAR alongside the current one |
 | Image requests produce no result | AstrBot image capability and the client's complete-image cache |
